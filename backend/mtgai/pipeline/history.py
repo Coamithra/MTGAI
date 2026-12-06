@@ -1,6 +1,6 @@
 """Per-instance card-pool snapshots for the review->regen loop.
 
-The re-entrant pipeline (see CLAUDE.md "Re-entrant pipeline / review->regen
+The re-entrant pipeline (see docs/pipeline-engine.md "Re-entrant pipeline / review->regen
 loop") gives every looping-stage *instance* a stable identity, but the card pool
 the verdicts are *about* lives in one mutable ``<asset>/cards/`` folder. A gate
 stamps ``regen_reason``/``flagged_by`` flags; a later ``card_gen`` consumes and
