@@ -205,7 +205,7 @@ Two 64 K context attempts were made (per the original TC-1f plan). At 64 K the D
 
 The original deferred-decision trigger ("revisit if Ollama adds per-request KV cache control") will never fire — [PR #7983](https://github.com/ollama/ollama/pull/7983), which would have added per-Modelfile config, was rejected by maintainers as too hacky, and Ollama 0.22.1's `Options` struct still has no per-call KV cache field. So the conditions that triggered the revisit are different from what was originally written:
 
-1. **MTGAI standardized on `vlad-gemma4-26b-dynamic` everywhere** (CLAUDE.md "Default everywhere" line) — the OOM-on-hardcoded-`num_gpu`-99 concern is purely theoretical inside MTGAI now.
+1. **MTGAI standardized on `vlad-gemma4-26b-dynamic` everywhere** — the OOM-on-hardcoded-`num_gpu`-99 concern is purely theoretical inside MTGAI now.
 2. **Architectural quality argument confirmed for Gemma 4**: sliding-window attention is empirically robust to KV cache quantization. TC-1f's quality comparison already produced indistinguishable 7-section output between fp16 and q4_0 cells (line 168 above), and a follow-up research agent confirmed the architectural reasoning in May 2026.
 3. **q8_0 chosen over q4_0** as the global default: q4_0 is Gemma-4-safe but introduces architecture-dependent quality risk for other projects on the same machine (Llama 3, Mistral, smaller models). q8_0 is the community-conventional "safe everywhere" KV quantization (~99% of f16 quality across architectures), so it's appropriate as a system-wide default. The trade-off: q8_0 is ~half the size of f16 but twice the size of q4_0, so on Vlad-dynamic at 128K it recovers ~70% of the q4_0 speedup, not 100%.
 

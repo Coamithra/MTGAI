@@ -687,8 +687,7 @@ def _process_batch_result(
 
     ``set_code`` is the active project's set_code, resolved once at
     the top of ``generate_set`` and threaded through so per-batch
-    helpers don't re-query the active project (matches the
-    "resolve once at the top of the run" guarantee in CLAUDE.md).
+    helpers don't re-query the active project.
 
     ``cycle_siblings`` is the batch's prior-cycle-member list (the same one its
     original ``build_user_prompt`` call received), threaded down to the regen

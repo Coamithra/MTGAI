@@ -70,7 +70,7 @@ Settings → Theme reads "Continue to Theme" because Theme isn't a stage.
 Only derive when the successor is a pipeline stage.
 
 References: Project Settings `onSaveAndStart` in
-`wizard_project.js:1313`, Theme `onSaveAndAdvance` and `themeFooterHtml`
+`wizard_project.js`, Theme `onSaveAndAdvance` and `themeFooterHtml`
 in `wizard_theme.js`, the shared next-step helpers in `wizard.js`, and
 the generic stage footer in `wizard_stage.js` (`stageFooterHtml`).
 
@@ -120,14 +120,14 @@ function requiredMark() {
 }
 ```
 
-Already in `wizard_project.js`; copy that helper into each new tab
-module. CSS is in `wizard.css` (`.wiz-required`). Apply to the field's
-label or section heading.
+It lives in `wizard_project.js` today; a second tab that needs it promotes it
+to `wizard_util.js` as a `W.*` helper rather than copying it (§17). CSS is in
+`wizard.css` (`.wiz-required`). Apply to the field's label or section heading.
 
 A `canStart(data)` (or equivalent) predicate decides whether the
 primary button is enabled. It's the *button*'s gate, not the
 *validator* — validation runs again on click so error messages are
-specific. Project Settings's `canStart` in `wizard_project.js:1306` is
+specific. Project Settings's `canStart` in `wizard_project.js` is
 the template:
 
 ```js
@@ -272,8 +272,7 @@ and the knob-provenance badges the Skeleton + Reprints tabs show, while keeping
 each tab's not-user-set rendering: Reprints' `'auto'` (a system-resolved rarity)
 shows a badge; Skeleton's `'default'` (an untouched knob) shows none — they were
 distinct before and stay distinct. The `KnobPanel` (§17) renders it for knob
-controls. This replaced three divergent badge markups (`wiz-ai-badge`,
-`wiz-skel-userbadge`, the bespoke `wiz-reprints-knob-badge`).
+controls.
 
 ## 6. Past-tab edit cascade
 
@@ -305,7 +304,7 @@ draft, no revert (the user opted out of the backup-and-cancel complexity).
    `PAUSED_FOR_REVIEW`, so its own renderer shows the editable grid +
    Refresh AI (reroll) + the Next-step footer that resumes the engine into
    the cleared downstream. **There is no stage-tab draft/Cancel/Accept** —
-   `wizard_stage.js` no longer renders an editing banner.
+   `wizard_stage.js` renders no editing banner.
 
 ### Content tabs (Theme, Project Settings) → draft (deferred, revertable)
 
@@ -402,8 +401,8 @@ W.runAiAction({
 });
 ```
 
-The empty-string `confirm` thunk skips the native prompt (initial
-generates have nothing to overwrite). DOM-gather pre-flight that must run
+The empty-string `confirm` thunk skips the `MTGAIDialog.confirm` prompt
+(initial generates have nothing to overwrite). DOM-gather pre-flight that must run
 *before* locking (e.g. collecting AI-flagged rows, the pick-aware confirm)
 stays outside `runAiAction`; everything from the lock onward goes in.
 
@@ -459,7 +458,7 @@ stage but it has the same review semantics).
 
 Default-on stages come from `DEFAULT_BREAK_POINTS` in
 `mtgai/settings/model_settings.py` — currently `theme_extract`,
-`mechanics`, `skeleton`, `human_art_review`, `human_final_review`. The
+`mechanics`, `skeleton`, `art_gen`, `rendering`. The
 wizard bootstrap (`break_point_states` in `pipeline/models.py`)
 resolves every stage + the `theme_extract` virtual entry to a bool
 so each tab's checkbox can read its initial state without a second
@@ -511,10 +510,12 @@ stale, downstream handlers may consume it.
 
 * **Toasts**: `W.toast(message, 'success'|'error'|'warn')`. Don't
   use `alert`.
-* **Confirms**: native `confirm()` for low-stakes warnings;
-  `<dialog>` with custom Cancel/Confirm buttons for anything
-  multi-option. The full Refresh-AI dialog in
-  `wizard_theme.js` is the template.
+* **Confirms**: never native `confirm()` / `alert()` / `prompt()` — they
+  freeze page JS and hang the Chrome QA driver. Use
+  `window.MTGAIDialog.confirm/alert/prompt` (`wizard_dialog.js`, all
+  promise-returning) for single-question prompts; `<dialog>` with custom
+  buttons for anything multi-option (the Refresh-AI dialog in
+  `wizard_theme.js` is the template).
 * **No project open**: 409 with `{code: "no_active_project"}` —
   surface a friendly "open or create a project" prompt rather than a
   raw error.
@@ -531,9 +532,10 @@ stale, downstream handlers may consume it.
 * **Single-slot click handlers**: footer rebinds via `innerHTML`
   rewrites; use `.onclick = …` (not `addEventListener`) on rebind so
   surviving DOM nodes don't accumulate handlers.
-* **Single source of truth on disk**: card JSON is version-controlled
-  per `CLAUDE.md`. Theme.json + pipeline-state.json + .mtg are the
-  canonical project artifacts — render from them, don't store
+* **Single source of truth on disk**: card JSON, theme.json and
+  pipeline-state.json live in the project's user-picked asset folder
+  (`set_artifact_dir()`), alongside the `.mtg` file; none of it is in git.
+  They are the canonical project artifacts — render from them, don't store
   duplicate state in localStorage.
 * **Card text symbol preview**: card text stores mana / tap symbols as
   the canonical `{T}` / `{W}` / `{2}` tokens (the on-disk Scryfall form
@@ -566,13 +568,13 @@ Behaviour:
   Refresh; the server branches on the empty payload to do an initial
   generation. No confirmation dialog (nothing to overwrite).
 * **Section has content** → button reads "Refresh AI…" (ellipsis when a
-  modal will appear). Click confirms with a `confirm()` or modal when
-  the action would overwrite user edits, then calls the endpoint.
+  modal will appear). Click confirms with `MTGAIDialog.confirm` or a modal
+  when the action would overwrite user edits, then calls the endpoint.
   Preserve-on-edit (§5) still applies: only AI-flagged rows get
   replaced.
 * **Form locked** (§3 AI gen in flight) → button `disabled` like the
   rest of the section's interactive surfaces. Include the button in the
-  section's `setFormLocked()` selector list.
+  tab's `W.setTabLocked` selector list (§3).
 
 References: Theme tab's three section headers + dialog (`themeBodyHtml`
 in `wizard_theme.js`); Mechanics tab's summary header
@@ -711,7 +713,7 @@ the logs went missing from the stage folder; don't repeat it.
 This is the established pattern across every stage: mechanics →
 `mechanics/logs`, archetypes → `archetypes/logs`, visual_refs →
 `art-direction/logs`, skeleton → `skeleton/logs`, reprints →
-`reprints/logs`, lands → `lands/logs`, card-gen → `generation_logs`. A
+`reprints/logs`, lands → `lands/logs`, card_gen → `card_gen/logs`. A
 `Path` writes flat into that dir (no `llmfacade<stamp>` session subdir,
 no auto-prune); llmfacade creates the directory. The transcript is named
 after the tool via `_convo_name`, so the file is self-identifying. See
@@ -774,14 +776,12 @@ A new stage / content tab is assembled, in order, from:
 If a concern isn't covered by a helper yet, **add it to `wizard_util.js` /
 `server.py` and document it here** — don't copy a block from a sibling tab.
 
-**The art / render / review tabs are the next adopters.** They were scoped out
-of the shared-components pass (`plans/wizard-tab-shared-components.md`) but ride
-the *same* primitives — build them from this recipe, not by forking a stage
-tab. The review-loop instances (conformance / interactions / design-review,
-which appear more than once per run) especially reuse the stage shell, the
-footer/advance helpers, `W.runAiAction`, and `guarded_ai` verbatim; if one of
-those falls short for a review tab, extend the helper rather than re-deriving it
-locally.
+The art / render / review tabs ride the *same* primitives as the stage tabs.
+The review-loop instances (conformance / interactions / design-review, which
+appear more than once per run) reuse the stage shell, the footer/advance
+helpers, `W.runAiAction`, and `guarded_ai`; if one of those falls short for a
+review tab, extend the helper rather than re-deriving it locally. The one
+holdout is `wizard_conformance.js`, which still carries a private `escHtml`.
 
 ### Frontend — `window.MTGAIWizard`, installed by `wizard_util.js`
 

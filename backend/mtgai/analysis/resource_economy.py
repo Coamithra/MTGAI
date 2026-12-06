@@ -175,9 +175,7 @@ _CLAUSE_GAP = r"[^.;:,\n]*?"
 
 def _maker_re(resource: str) -> re.Pattern[str]:
     """``create [count] [adjectives] <Resource> token(s)`` for one resource."""
-    return re.compile(
-        rf"\bcreate\b{_CLAUSE_GAP}\b{re.escape(resource)}\s+tokens?\b", re.IGNORECASE
-    )
+    return re.compile(rf"\bcreate\b{_CLAUSE_GAP}\b{re.escape(resource)}\s+tokens?\b", re.IGNORECASE)
 
 
 def _consumer_re(resource: str) -> re.Pattern[str]:

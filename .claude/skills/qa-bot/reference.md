@@ -1,5 +1,12 @@
 # QA Bot — reference cheatsheet
 
+## Why the debug surface exists and how it is wired
+
+A browser agent can't touch the native OS save/open picker (`window.showSaveFilePicker()` is invisible to the DOM) and can't afford the slow early pipeline phases; the debug endpoints route around both. `serve --debug` sets `MTGAI_DEBUG=1`; `attach_debug_routes` in `mtgai/pipeline/debug_routes.py` mounts the router only when `is_debug_enabled()`, and `wizard.html` includes the 🐛 QA Debug panel (`gallery/templates/static/wizard_debug.js`) only when the `debug_enabled` template flag is set. In debug mode `wizard_project.js` routes the Save button to `/api/debug/save-mtg` (`window.MTGAI_DEBUG`).
+
+- `quick-project` applies the **`qa` preset** (`model_settings.PRESETS["qa"]`: every LLM stage on `gemma4-26b-iq2m`, thinking `disabled`) with a small `set_size` and the prefab cards/mechanics toggles on.
+- `seed-stage` clones a finished "golden" project into `output/qa-runs/<name>/`, rewrites its `pipeline-state.json` so every backbone stage up to and including the target is COMPLETED and the rest PENDING (pipeline PAUSED at the target), and lands the wizard on that tab with the cloned artifacts present.
+
 ## Debug endpoints (only mounted under `serve --debug`)
 
 All are POST with a JSON body unless noted. The 🐛 QA Debug panel calls these;
@@ -9,7 +16,7 @@ you can also `fetch()` them from the page via `mcp__claude-in-chrome__javascript
 |---|---|---|
 | `GET /api/debug/state` | — | `{enabled, prefab_cards, prefab_mechanics, golden_candidates, stages, active}` |
 | `POST /api/debug/quick-project` | `{set_code?, set_size?, theme_text?, prefab?}` | Create + activate a QA project (qa preset, no picker). Returns `{navigate}`. |
-| `POST /api/debug/seed-stage` | `{target_stage, source_dir?}` | Clone a golden project, jump the wizard to `target_stage` (everything before it COMPLETED). Returns `{navigate}`. |
+| `POST /api/debug/seed-stage` | `{target_stage, source_dir?}` | Clone a golden project, jump the wizard to `target_stage` (it and everything before it COMPLETED). Returns `{navigate}`. |
 | `POST /api/debug/open-path` | `{path}` | Open a `.mtg` from a server path or a folder containing one. |
 | `POST /api/debug/save-mtg` | `{}` | Write the active project's `.mtg` to its asset folder (Save bypass). |
 
