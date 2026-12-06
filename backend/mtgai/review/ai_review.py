@@ -2449,8 +2449,7 @@ def review_set(
     log_dir = set_dir / "ai_review" / "logs"
 
     # Resolve once for the whole stage so a mid-run settings change can't
-    # swap the model between cards. Matches the "no mid-stage swap"
-    # guarantee in CLAUDE.md (`Model Settings`).
+    # swap the model between cards.
     review_model = _review_model()
     review_effort = _review_effort()
     review_thinking = _review_thinking()

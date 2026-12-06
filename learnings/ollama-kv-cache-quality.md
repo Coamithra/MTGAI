@@ -1,6 +1,6 @@
 # OLLAMA_KV_CACHE_TYPE quality impact (q4_0 vs f16)
 
-Context: we run `OLLAMA_KV_CACHE_TYPE=q4_0` to keep `vlad-gemma4-26b-dynamic` mostly on GPU at 128K context (see CLAUDE.md, "Local LLM Notes"). q4_0 buys ~3× KV-cache shrink vs the default f16, but the obvious worry is whether it costs us output quality. This note collects what's actually been measured.
+Context: we run `OLLAMA_KV_CACHE_TYPE=q4_0` to keep `vlad-gemma4-26b-dynamic` mostly on GPU at 128K context. q4_0 buys ~3× KV-cache shrink vs the default f16, but the obvious worry is whether it costs us output quality. This note collects what's actually been measured.
 
 ## TL;DR
 
