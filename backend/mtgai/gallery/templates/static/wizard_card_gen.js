@@ -7,7 +7,7 @@
  *
  * Instance-aware: the card_gen stage can appear more than once (the review→regen
  * loop appends an inserted ``card_gen.2`` span after a gate flags cards — see the
- * "Re-entrant pipeline" note in CLAUDE.md). Each instance is its own wizard tab
+ * "Re-entrant pipeline" section of docs/pipeline-engine.md). Each instance is its own wizard tab
  * with ``tab.id == instance_id`` (``"card_gen"`` for the backbone,
  * ``"card_gen.2"`` etc. for inserts). So ALL per-tab state lives in a Map keyed
  * by instance id (``stateFor``), every DOM/stream lookup resolves the tab by the

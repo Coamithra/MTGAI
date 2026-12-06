@@ -715,7 +715,7 @@ This is the established pattern across every stage: mechanics →
 `Path` writes flat into that dir (no `llmfacade<stamp>` session subdir,
 no auto-prune); llmfacade creates the directory. The transcript is named
 after the tool via `_convo_name`, so the file is self-identifying. See
-the **"LLM call logs"** note in `CLAUDE.md` for the transport detail.
+the **"LLM call logs"** note in `docs/llm.md` for the transport detail.
 
 The one exception is `card_generator`, which *additionally* keeps a
 bespoke per-card/batch log for the post-generation validation errors +
